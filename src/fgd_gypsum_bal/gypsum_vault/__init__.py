@@ -2,6 +2,7 @@
 
 from .contracts import (
     BatchConflictError,
+    BatchInputRecord,
     BatchReceipt,
     OptimisticLockError,
     RetractionRecord,
@@ -13,6 +14,7 @@ from .service import GypsumVaultStore
 
 __all__ = [
     "BatchConflictError",
+    "BatchInputRecord",
     "BatchReceipt",
     "OptimisticLockError",
     "RetractionRecord",

@@ -50,7 +50,7 @@ PYTHONPATH=src python3 -m fgd_gypsum_bal serve --host 127.0.0.1 --port 8080 --db
 | `GET /routes` | 列出当前注册的全部业务路由 |
 | `POST /fgd/gypsum/align` | 提交多吸收塔真空皮带滤饼微批，执行掩码、缩放、降权、确定性归约、岭回归步进与幂等落盘 |
 | `GET /fgd/vault` | 查询当前生效的规则版本、最新检查点权重、修订号及已提交批次摘要 |
-| `POST /fgd/shards/retract` | 撤回指定迟到或异常吸收塔分片，将检查点原子回滚至撤回前快照 |
+| `POST /fgd/shards/retract` | 撤回指定迟到或异常吸收塔分片，按存档原始输入重放时间线，使权重与回执等价于该塔从未上报；无原始记录时标记未核实并拦截生产使用 |
 | `POST /fgd/rules` | 注册或切换新的浆液特征缩放规则版本（触发下游版本隔离校验） |
 
 更多架构细节与字段契约请查阅 [docs/DESIGN.md](docs/DESIGN.md) 与 [docs/SPEC.md](docs/SPEC.md)。

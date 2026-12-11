@@ -45,6 +45,10 @@
 | `step_count` | `int` | 已执行参数步进次数 |
 | `last_batch_id` | `str` | 最近提交的批次号 |
 | `updated_at_ms` | `int` | 更新时间戳 |
+| `verification_state` | `str` | `verified`（可直接供生产）或 `unverified`（撤回后无法重算，禁止生产使用） |
+| `verification_reason` | `str` | 不可验证时的原因说明 |
+
+> `checkpoint.usable_for_production` 为其派生布尔字段，仅当 `verification_state == "verified"` 时为真。
 
 ## 2. HTTP API 契约
 
@@ -104,7 +108,15 @@
 ```json
 {"batch_id": "batch-20261210-001", "tower_id": "ABS-2B", "reason": "late_foam_audit"}
 ```
-原子撤回对应分片并回滚检查点，返回 `200 OK` 及新的修订号与回滚后权重。
+原子撤回指定吸收塔分片，并从落盘前的时间线原点重放全部已存档批次，返回 `200 OK` 及新的修订号与重建后权重。
+
+- 存档完整时：同批健康塔与后续班次会被整体重算，结果等价于「从未收到该塔样本」；`checkpoint.verification_state` 为 `verified`，同批及后续批次回执同步刷新为重建后的权重与对账数据（`rebuilt_after_retraction=true`）。
+- 缺失原始记录时：无法重算，检查点标记为 `unverified`（`usable_for_production=false`）并记录 `verification_reason`；受影响批次的旧回执状态置为 `unverified`，不再作为有效结果被幂等重放，待补齐原始记录后重算。
+- 并发撤回：以乐观锁重试；在撤回准备期间已确认提交的新批次不会被丢弃，重放会纳入该批次。
+- 重复撤回同一 `(batch_id, tower_id)` 返回 `409 Conflict`；未知分片返回 `404 Not Found`。
+
+### `GET /fgd/vault`
+返回当前激活规则、最新检查点、`usable_for_production` 标志、最近提交批次列表（含 `status`/`superseded_by`）与撤回记录（含 `rebuilt_batch_ids`/`rebuilding_error`）。
 
 ## 3. 命令行子命令契约
 

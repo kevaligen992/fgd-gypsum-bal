@@ -48,10 +48,18 @@ class VaultCheckpoint:
     step_count: int
     last_batch_id: str
     updated_at_ms: int
+    verification_state: str = "verified"
+    verification_reason: str = ""
+
+    @property
+    def usable_for_production(self) -> bool:
+        """Only checkpoints whose timeline was fully re-derived after retraction are production safe."""
+        return self.verification_state == "verified"
 
     def to_dict(self) -> dict[str, Any]:
         d = asdict(self)
         d["weights"] = list(self.weights)
+        d["usable_for_production"] = self.usable_for_production
         return d
 
     @classmethod
@@ -60,6 +68,7 @@ class VaultCheckpoint:
             str(data["scope_key"]), int(data["revision"]), str(data["rule_version"]),
             tuple(float(v) for v in data["weights"]), float(data["bias"]),
             int(data["step_count"]), str(data.get("last_batch_id", "")), int(data.get("updated_at_ms", 0)),
+            str(data.get("verification_state", "verified")), str(data.get("verification_reason", "")),
         )
 
 
@@ -74,6 +83,34 @@ class BatchReceipt:
     idempotent_replay: bool
     response_payload: dict[str, Any]
     committed_at_ms: int
+    status: str = "valid"
+    superseded_by: str = ""
+
+    @property
+    def is_valid(self) -> bool:
+        """A superseded receipt must never be replayed as an authoritative result."""
+        return self.status == "valid"
+
+
+@dataclass(frozen=True)
+class BatchInputRecord:
+    """Immutable snapshot of one committed batch payload used to rebuild the checkpoint timeline."""
+
+    sequence: int
+    batch_id: str
+    payload_digest: str
+    rule_version: str
+    expected_revision: int
+    samples_json: str
+    window_start_ms: int | None
+    window_end_ms: int | None
+    micro_batch_size: int | None
+    apply_shard_isolation: bool
+    response_json: str
+    committed_at_ms: int
+    retracted_towers: tuple[str, ...] = ()
+    pre_checkpoint_json: str = ""
+    post_checkpoint_json: str = ""
 
 
 @dataclass(frozen=True)
@@ -99,8 +136,11 @@ class RetractionRecord:
     new_revision: int
     retracted_at_ms: int
     checkpoint: VaultCheckpoint
+    rebuilt_batch_ids: tuple[str, ...] = ()
+    rebuilding_error: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         d = asdict(self)
         d["checkpoint"] = self.checkpoint.to_dict()
+        d["rebuilt_batch_ids"] = list(self.rebuilt_batch_ids)
         return d

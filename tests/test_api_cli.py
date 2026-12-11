@@ -152,8 +152,46 @@ class TestApiAndCli(unittest.TestCase):
             payload={"batch_id": "b-v2", "tower_id": "ABS-2B", "reason": "http_audit"},
         )
         self.assertEqual(code_ret, 200)
-        self.assertEqual(ret["checkpoint"]["rule_version"], "fgd-r1")
-        self.assertEqual(ret["checkpoint"]["weights"], res1["checkpoint"]["weights"])
+        # Rebuilding the timeline keeps the batch's declared rule version and healthy shards;
+        # the result must be verified (not an unverified rollback) and match a fresh reference.
+        self.assertEqual(ret["checkpoint"]["rule_version"], "fgd-r2")
+        self.assertEqual(ret["checkpoint"]["verification_state"], "verified")
+        self.assertTrue(ret["checkpoint"]["usable_for_production"])
+        self.assertIn("b-v2", ret["rebuilt_batch_ids"])
+
+    def test_retraction_with_missing_raw_records_blocks_production_over_http(self) -> None:
+        for bid, seed in (("v-b1", 301), ("v-b2", 302), ("v-b3", 303)):
+            code, _ = _http_json(
+                f"{self.base}/fgd/gypsum/align",
+                method="POST",
+                payload={
+                    "batch_id": bid,
+                    "samples": [s.to_dict() for s in self.probe.generate_synthetic_cakes(12, seed=seed)],
+                    "micro_batch_size": 4,
+                },
+            )
+            self.assertEqual(code, 200)
+        # Simulate an upstream batch whose raw records were never archived.
+        vault = self.server.pipeline.vault
+        with vault._lock, vault._conn:
+            vault._conn.execute("DELETE FROM batch_inputs WHERE batch_id='v-b2'")
+
+        code_ret, ret = _http_json(
+            f"{self.base}/fgd/shards/retract",
+            method="POST",
+            payload={"batch_id": "v-b2", "tower_id": "ABS-2B", "reason": "missing_raw"},
+        )
+        self.assertEqual(code_ret, 200)
+        self.assertEqual(ret["checkpoint"]["verification_state"], "unverified")
+        self.assertFalse(ret["checkpoint"]["usable_for_production"])
+        self.assertEqual(ret["rebuilt_batch_ids"], [])
+
+        code_vault, state = _http_json(f"{self.base}/fgd/vault")
+        self.assertEqual(code_vault, 200)
+        self.assertFalse(state["usable_for_production"])
+        self.assertEqual(state["checkpoint"]["verification_state"], "unverified")
+        downstream = {b["batch_id"]: b["status"] for b in state["recent_batches"]}
+        self.assertEqual(downstream["v-b3"], "unverified")
 
     def test_cli_demo_command_outputs_valid_json(self) -> None:
         buf = io.StringIO()

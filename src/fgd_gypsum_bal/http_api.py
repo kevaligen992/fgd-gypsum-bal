@@ -159,9 +159,13 @@ class FgdRequestHandler(BaseHTTPRequestHandler):
                 tower_id=tower_id,
                 reason=reason,
             )
+            # The retraction itself succeeds even when raw records are missing; the response
+            # tells the caller whether the resulting weights may be handed over to production.
             self._send_json(HTTPStatus.OK, result)
         except KeyError as exc:
             self._send_json(HTTPStatus.NOT_FOUND, {"error": str(exc)})
+        except OptimisticLockError as exc:
+            self._send_json(HTTPStatus.CONFLICT, {"error": str(exc)})
         except ValueError as exc:
             self._send_json(HTTPStatus.CONFLICT, {"error": str(exc)})
 

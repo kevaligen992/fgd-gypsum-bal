@@ -147,11 +147,18 @@ class TestGypsumVault(unittest.TestCase):
         )
 
         rec = self.store.retract_shard("b-tainted", "ABS-2B", reason="late_foam_report")
-        self.assertEqual(rec.restored_from_revision, 1)
+        self.assertEqual(rec.restored_from_revision, 2)
         self.assertEqual(rec.new_revision, 3)
         self.assertEqual(rec.checkpoint.weights, c1.weights)
         self.assertAlmostEqual(rec.checkpoint.bias, c1.bias, places=9)
         self.assertEqual(rec.checkpoint.step_count, 1)
+        # Without replayable raw inputs the rollback cannot be re-derived, so it must be labeled
+        # unverified and blocked from production rather than silently trusted.
+        self.assertEqual(rec.checkpoint.verification_state, "unverified")
+        self.assertFalse(rec.checkpoint.usable_for_production)
+        live = self.store.get_checkpoint()
+        assert live is not None
+        self.assertEqual(live.verification_state, "unverified")
 
         # Duplicate retraction of the same shard must fail cleanly
         with self.assertRaises(ValueError):
