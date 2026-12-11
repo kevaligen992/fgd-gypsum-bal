@@ -1,0 +1,26 @@
+{
+  "physical_bounds": {
+    "slurry_ph": [2.0, 9.0],
+    "lg_ratio": [4.0, 40.0],
+    "vacuum_kpa": [5.0, 98.0],
+    "cloth_speed_mpm": [0.5, 25.0],
+    "ox_air_nm3h": [2000.0, 65000.0],
+    "so2_inlet_mg": [100.0, 12000.0],
+    "cake_moisture_pct": [3.5, 32.0]
+  },
+  "outlier_veto": {
+    "foam_weight_factor": 0.15,
+    "cavitation_weight_factor": 0.1,
+    "dual_fault_weight_factor": 0.0,
+    "shard_fault_ratio_isolate": 0.5,
+    "soft_moisture_high_pct": 18.5,
+    "soft_moisture_low_pct": 5.0
+  },
+  "high_sulfur_long_tail": {
+    "min_so2_inlet_mg": 3500.0,
+    "min_ox_air_nm3h": 24000.0,
+    "min_lg_ratio": 15.0,
+    "max_moisture_pct": 16.5,
+    "preserved_weight_factor": 1.0
+  }
+}

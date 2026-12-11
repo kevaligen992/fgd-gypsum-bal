@@ -1,0 +1,17 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: fgd_gypsum_bal_app
+    ports:
+      - "18552:8080"
+    environment:
+      - PYTHONPATH=/app/src
+      - FGD_DB_PATH=/app/data/gypsum_vault.sqlite3
+    volumes:
+      - fgd_vault_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  fgd_vault_data:

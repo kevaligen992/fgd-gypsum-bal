@@ -1,0 +1,30 @@
+{
+  "plant_unit": "UNIT-660MW-WFGD",
+  "default_rule_version": "fgd-r1",
+  "cycle_window_ms": 600000,
+  "default_micro_batch_size": 8,
+  "feature_order": [
+    "slurry_ph",
+    "lg_ratio",
+    "vacuum_kpa",
+    "cloth_speed_mpm",
+    "ox_air_nm3h",
+    "so2_inlet_mg"
+  ],
+  "missing_sentinels": [-999.0, -9999.0, 9999.0, 99999.0],
+  "variance_floor": 1e-12,
+  "default_feature_stats": {
+    "slurry_ph": {"mean": 5.35, "std": 0.28},
+    "lg_ratio": {"mean": 16.5, "std": 2.4},
+    "vacuum_kpa": {"mean": 56.0, "std": 8.5},
+    "cloth_speed_mpm": {"mean": 8.2, "std": 1.9},
+    "ox_air_nm3h": {"mean": 19500.0, "std": 4200.0},
+    "so2_inlet_mg": {"mean": 2650.0, "std": 920.0}
+  },
+  "ridge_defaults": {
+    "learning_rate": 0.05,
+    "l2_lambda": 0.02,
+    "max_grad_norm": 5.0,
+    "initial_bias": 9.6
+  }
+}

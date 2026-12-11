@@ -1,0 +1,2 @@
+# Python 3.11 standard library only; no third-party packages required.
+# Verified zero-dependency runtime for fgd_gypsum_bal.
